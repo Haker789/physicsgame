@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>物理贴贴 · 星云螺旋闯关</title>
+    <style>
+        :root { --gold: #f0c040; --warm: #fff8ed; --card-bg: #fffaf0; --btn-gold: #e8a838; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background: #0a1a3a; font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+        .app { width: 100%; max-width: 500px; height: 100vh; max-height: 950px; position: relative; overflow: hidden; background: #fef7e0; box-shadow: 0 0 60px rgba(100,160,220,0.4); border-radius: 16px; }
+        .screen { position: absolute; inset:0; display:flex; flex-direction:column; width:100%; height:100%; overflow-y:auto; }
+        .screen.hidden { display:none !important; }
+        .login-screen, .cover-screen { background: radial-gradient(ellipse at 50% 50%, #1a3a6a 0%, #0e2245 30%, #0a1a3a 55%, #060e20 100%); z-index:30; align-items:center; justify-content:center; text-align:center; overflow:hidden; position:relative; }
+        .cover-screen { z-index:20; padding:15px 0; }
+        .cosmic-bg { position:absolute; inset:0; pointer-events:none; }
+        .star-particle { position:absolute; background:#fff; border-radius:50%; animation: starPulse var(--d) ease-in-out infinite; animation-delay: var(--dl); }
+        @keyframes starPulse { 0%,100%{opacity:0.3;transform:scale(0.6)} 50%{opacity:1;transform:scale(1.5)} }
+        .nebula-glow { position:absolute; border-radius:50%; filter:blur(40px); opacity:0.25; pointer-events:none; }
+        .ng1{width:180px;height:100px;background:#2a5a9a;top:10%;left:15%}.ng2{width:140px;height:80px;background:#1a4080;top:55%;right:10%}.ng3{width:120px;height:70px;background:#3a3060;bottom:15%;left:20%}
+        .spiral-container { position:relative; width:100%; max-width:420px; height:380px; margin:0 auto; flex-shrink:0; }
+        .spiral-track { position:absolute; inset:0; border-radius:50%; border:1px dashed rgba(255,215,0,0.12); animation: trackRotate 30s linear infinite; }
+        .spiral-track:nth-child(1){width:100%;height:100%;top:0;left:0}.spiral-track:nth-child(2){width:82%;height:82%;top:9%;left:9%;animation-duration:25s;animation-direction:reverse}.spiral-track:nth-child(3){width:64%;height:64%;top:18%;left:18%;animation-duration:20s}.spiral-track:nth-child(4){width:46%;height:46%;top:27%;left:27%;animation-duration:18s;animation-direction:reverse}
+        @keyframes trackRotate { 100%{transform:rotate(360deg)} }
+        .center-core { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; border-radius:50%; background:radial-gradient(circle,#fff8c0 0%,#e8a838 30%,#c08020 70%,transparent 100%); box-shadow:0 0 25px rgba(240,192,64,0.6); animation:corePulse 2s ease-in-out infinite; z-index:10; }
+        @keyframes corePulse { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.2)} }
+        .planet-spiral { position:absolute; width:48px; height:48px; border-radius:50%; cursor:pointer; transition:0.3s; display:flex; align-items:center; justify-content:center; box-shadow:0 0 12px rgba(0,0,0,0.3); z-index:5; animation:planetOrbit var(--orbit-speed) linear infinite; }
+        .planet-spiral:hover { transform:scale(1.2); filter:brightness(1.4); z-index:15; }
+        .planet-spiral.locked { opacity:0.3; cursor:not-allowed; filter:grayscale(0.7); }
+        .planet-spiral.locked:hover { transform:none; filter:grayscale(0.7); }
+        .planet-spiral.completed { box-shadow:0 0 18px gold,0 0 35px rgba(255,215,0,0.4); animation-play-state:paused; }
+        .planet-label-spiral { position:absolute; bottom:-16px; left:50%; transform:translateX(-50%); font-size:0.48em; font-weight:bold; color:#ffd966; white-space:nowrap; text-shadow:0 0 6px rgba(0,0,0,0.6); pointer-events:none; }
+        @keyframes planetOrbit { 0%{transform:rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg)} 100%{transform:rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg)} }
+        .ps-earth{background:radial-gradient(circle at 38% 35%,#5baee8,#1a6090,#0a3050)}
+        .ps-moon{background:radial-gradient(circle at 40% 35%,#d8d8d8,#909090,#505050)}
+        .ps-mars{background:radial-gradient(circle at 40% 35%,#e07050,#a03020,#601010)}
+        .ps-jupiter{background:radial-gradient(circle at 40% 35%,#e8c888,#c09050,#a07030,#604020)}
+        .ps-saturn{background:radial-gradient(circle at 40% 35%,#f0d890,#d0b060,#906830)}
+        .ps-uranus{background:radial-gradient(circle at 40% 35%,#a0d8e8,#4088a0,#205060)}
+        .ps-neptune{background:radial-gradient(circle at 40% 35%,#6088e0,#2040a0,#102060)}
+        .ps-kepler{background:radial-gradient(circle at 40% 35%,#c080e0,#7040a0,#402060)}
+        .login-screen input, .cover-screen input { display:block; width:75%; max-width:250px; margin:8px auto; padding:12px; border-radius:22px; border:2px solid var(--gold); font-size:1rem; text-align:center; background:rgba(255,255,255,0.9); position:relative; z-index:20; }
+        .login-screen button, .cover-screen button { background:var(--gold); color:#1a1000; border:none; padding:12px 30px; border-radius:28px; font-weight:bold; cursor:pointer; font-size:1rem; margin:4px; position:relative; z-index:20; }
+        .login-screen .admin-link { color:#ffd966; font-size:0.8em; cursor:pointer; text-decoration:underline; margin-top:8px; display:inline-block; position:relative; z-index:20; }
+        .title h1 { font-size:1.5em; background:linear-gradient(#ffeaa7,#e8a838,#c08020); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin:0; position:relative; z-index:20; }
+        .game-screen { background:var(--warm); z-index:15; }
+        .rank-screen { background:var(--warm); z-index:15; overflow-y:auto; padding:14px; }
+        .stairs-panel { padding:16px; text-align:center; }
+        .stair-btn { display:inline-block; padding:9px 14px; margin:4px; border-radius:16px; border:2px solid #e0c8a0; background:var(--card-bg); cursor:pointer; font-weight:bold; font-size:0.9rem; color:#5a4020; transition:0.15s; }
+        .stair-btn.done { background:#5ec49a; color:#fff; border-color:#5ec49a; }
+        .stair-btn.locked { background:#ddd; color:#aaa; cursor:not-allowed; }
+        .top-bar { background:#f5e6c8; padding:9px 12px; display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; border-bottom:2px solid #d4b88c; }
+        .badge { padding:5px 10px; border-radius:12px; font-weight:bold; font-size:0.78em; }
+        .badge.room { background:var(--btn-gold); color:#fff; } .badge.stair { color:#5a4020; flex:1; text-align:center; font-size:0.82em; }
+        .badge.score { background:#e0d0b0; } .badge.moves { background:#d97060; color:#fff; }
+        .stage-dots { display:flex; gap:5px; padding:5px 12px; justify-content:center; background:#fef3d4; flex-wrap:wrap; }
+        .stage-dot { width:22px; height:22px; border-radius:50%; background:#e0c8a0; display:flex; align-items:center; justify-content:center; font-size:0.7em; }
+        .stage-dot.done { background:#5ec49a; color:#fff; } .stage-dot.current { background:var(--btn-gold); color:#fff; box-shadow:0 0 8px var(--btn-gold); }
+        .card-grid { flex:1; overflow-y:auto; padding:14px; display:grid; grid-template-columns:1fr 1fr; gap:14px; background:#fef3d4; align-content:start; }
+        .pcard { background:var(--card-bg); border-radius:18px; min-height:85px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:700; font-size:0.95rem; padding:10px 5px; border:2px solid #e0c8a0; cursor:pointer; transition:0.1s; box-shadow:0 3px 0 rgba(0,0,0,0.04); word-break:break-word; position:relative; }
+        .pcard:active { transform:translateY(2px); } .pcard.selected { border-color:var(--btn-gold)!important; background:#fff4d8; box-shadow:0 0 16px rgba(232,168,56,0.5); }
+        .pcard.eliminated { visibility:hidden; opacity:0; transform:scale(0.7); transition:0.3s; }
+        .pcard.hint-glow { animation: hint 0.6s ease-in-out 3; border-color:#ffd700!important; }
+        @keyframes hint { 0%,100%{box-shadow:0 0 6px gold} 50%{box-shadow:0 0 24px gold} }
+        .dock { background:#f5e6c8; padding:9px; display:flex; gap:5px; justify-content:center; flex-wrap:wrap; border-top:2px solid #d4b88c; }
+        .itm { background:var(--card-bg); border:1px solid #c0a878; padding:8px 12px; border-radius:18px; font-size:0.75em; cursor:pointer; display:flex; align-items:center; gap:4px; }
+        .cnt { background:var(--btn-gold); color:#fff; border-radius:7px; padding:2px 6px; font-size:0.68em; font-weight:bold; }
+        .rank-item { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--card-bg); border-radius:14px; margin:7px 0; border:1px solid #e0c8a0; }
+        .rank-num { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.85em; }
+        .rank-num.gold{background:#ffd700;color:#5a4020}.rank-num.silver{background:#c0c0c0;color:#333}.rank-num.bronze{background:#cd7f32;color:#fff}
+        .rank-num.normal{background:#e0c8a0;color:#5a4020}.rank-name{flex:1;font-weight:bold;color:#4b3a2a;font-size:0.85em}.rank-score{color:var(--btn-gold);font-weight:bold;font-size:0.9em}
+        .admin-panel { padding:14px; background:var(--card-bg); border-radius:14px; margin:14px 0; border:2px solid #d97060; }
+        .admin-panel button { background:#d97060; color:#fff; border:none; padding:6px 12px; border-radius:9px; margin:3px; cursor:pointer; font-size:0.78em; }
+        .admin-panel input { padding:8px; border-radius:9px; border:1px solid #c0a878; margin:3px; width:calc(100%-16px); }
+        .toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:var(--btn-gold);color:#1a1000;padding:9px 22px;border-radius:20px;z-index:200;animation:slide 0.3s;font-size:0.85em}
+        @keyframes slide{from{opacity:0;transform:translateX(-50%) translateY(20px)}}
+        .modal{position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:30}
+        .modal-box{background:var(--card-bg);padding:22px;border-radius:20px;text-align:center;max-width:290px;width:85%;border:2px solid var(--btn-gold)}
+        .modal-box button{background:var(--btn-gold);color:#1a1000;border:none;padding:9px 20px;border-radius:18px;margin:4px;font-weight:bold;cursor:pointer;font-size:0.85em}
+        .combo-pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:2.2rem;font-weight:900;color:var(--btn-gold);text-shadow:0 0 16px rgba(232,168,56,0.8);animation:comboAnim 0.8s ease-out forwards;pointer-events:none;z-index:250}
+        @keyframes comboAnim{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+        .tab-bar{display:flex;gap:6px;padding:6px 12px;justify-content:center}
+        .tab-btn{padding:7px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);cursor:pointer;font-weight:bold;font-size:0.8em;color:#fff}
+        .tab-btn.active{background:var(--btn-gold);color:#1a1000;border-color:var(--btn-gold)}
+        .set-pwd-panel { background:rgba(0,0,0,0.7); padding:15px; border-radius:20px; margin-top:10px; width:80%; }
+        .set-pwd-panel input { width:100%; margin:5px 0; }
+        .set-pwd-panel button { margin:5px; }
+    </style>
+</head>
+<body>
+<div class="app" id="app">
+    <div class="screen login-screen" id="loginScreen">
+        <div class="cosmic-bg" id="loginCosmicBg"></div>
+        <div class="nebula-glow ng1"></div><div class="nebula-glow ng2"></div>
+        <h2 style="position:relative;z-index:20;color:#ffd966;">🔐 物理学家昵称</h2>
+        <input type="text" id="nicknameInput" placeholder="例如：爱因斯坦">
+        <input type="password" id="userPasswordInput" placeholder="登录密码">
+        <button id="btnLogin">🏛️ 进入星云</button>
+        <button id="btnSetFirstPwd" style="background:rgba(255,255,255,0.2);">🔑 首次使用，设置密码</button>
+        <div class="admin-link" id="adminLink">👑 管理员入口</div>
+    </div>
+    <div class="screen login-screen hidden" id="adminLoginScreen">
+        <div class="cosmic-bg" id="adminCosmicBg"></div><div class="nebula-glow ng3"></div>
+        <h2 style="position:relative;z-index:20;color:#ffd966;">🔑 管理员登录</h2>
+        <input type="password" id="adminPasswordInput" placeholder="密码">
+        <button id="btnAdminLogin">确认</button>
+        <button id="btnBackUser" style="background:transparent;border:1px solid rgba(255,255,255,0.4);color:#ffd966;">返回</button>
+    </div>
+    <div class="screen cover-screen hidden" id="coverScreen">
+        <div class="cosmic-bg" id="coverCosmicBg"></div>
+        <div class="nebula-glow ng1"></div><div class="nebula-glow ng2"></div><div class="nebula-glow ng3"></div>
+        <div class="spiral-container">
+            <div class="spiral-track"></div><div class="spiral-track"></div><div class="spiral-track"></div><div class="spiral-track"></div>
+            <div class="center-core"></div>
+            <div class="planet-spiral ps-earth" style="top:50%;left:50%;--orbit-radius:60px;--orbit-speed:12s;animation-delay:0s;" data-room="0"><span class="planet-label-spiral">伽利略</span></div>
+            <div class="planet-spiral ps-moon" style="top:50%;left:50%;--orbit-radius:60px;--orbit-speed:12s;animation-delay:-6s;" data-room="1"><span class="planet-label-spiral">牛顿</span></div>
+            <div class="planet-spiral ps-mars" style="top:50%;left:50%;--orbit-radius:95px;--orbit-speed:16s;animation-delay:-3s;" data-room="2"><span class="planet-label-spiral">阿基米德</span></div>
+            <div class="planet-spiral ps-jupiter" style="top:50%;left:50%;--orbit-radius:95px;--orbit-speed:16s;animation-delay:-11s;" data-room="3"><span class="planet-label-spiral">帕斯卡</span></div>
+            <div class="planet-spiral ps-saturn" style="top:50%;left:50%;--orbit-radius:128px;--orbit-speed:20s;animation-delay:-5s;" data-room="4"><span class="planet-label-spiral">欧姆</span></div>
+            <div class="planet-spiral ps-uranus" style="top:50%;left:50%;--orbit-radius:128px;--orbit-speed:20s;animation-delay:-15s;" data-room="5"><span class="planet-label-spiral">法拉第</span></div>
+            <div class="planet-spiral ps-neptune" style="top:50%;left:50%;--orbit-radius:158px;--orbit-speed:25s;animation-delay:-8s;" data-room="6"><span class="planet-label-spiral">焦耳</span></div>
+            <div class="planet-spiral ps-kepler" style="top:50%;left:50%;--orbit-radius:158px;--orbit-speed:25s;animation-delay:-20s;" data-room="7"><span class="planet-label-spiral">爱因斯坦</span></div>
+        </div>
+        <div class="title"><h1>物理贴贴</h1></div>
+        <p style="color:#ffd966;font-size:0.8em;position:relative;z-index:20;">欢迎，<span id="welcomeUser"></span>！<span id="adminBadge" style="color:#ffd966;display:none;">[管理员]</span></p>
+        <p style="color:#aac;font-size:0.65em;position:relative;z-index:20;" id="pairCountDisplay">加载中...</p>
+        <div class="tab-bar">
+            <button class="tab-btn active" id="tabGame">🏛️ 星云</button>
+            <button class="tab-btn" id="tabRank">🏆 排行</button>
+        </div>
+        <button id="btnLogout" style="background:transparent;border:1px solid rgba(255,255,255,0.3);color:#ffd966;padding:6px 14px;border-radius:14px;cursor:pointer;margin-top:6px;position:relative;z-index:20;">切换账号</button>
+    </div>
+    <div class="screen rank-screen hidden" id="rankScreen">
+        <h2 style="text-align:center;color:#5a4020;padding:14px;">🏆 学霸排行榜</h2>
+        <div id="rankList"></div><div id="adminPanelContainer"></div>
+        <button id="btnBackCover" style="display:block;margin:14px auto;background:var(--btn-gold);color:#1a1000;border:none;padding:10px 24px;border-radius:18px;cursor:pointer;font-weight:bold;">返回星云</button>
+    </div>
+    <div class="screen rank-screen hidden" id="stairsPanelScreen">
+        <div class="stairs-panel" id="stairsPanelContent"></div>
+        <button id="btnBackFromStairs" style="display:block;margin:14px auto;background:var(--btn-gold);color:#1a1000;border:none;padding:10px 24px;border-radius:18px;cursor:pointer;font-weight:bold;">返回星云</button>
+    </div>
+    <div class="screen game-screen hidden" id="gameScreen">
+        <div class="top-bar">
+            <span class="badge room" id="roomTag"></span><span class="badge stair" id="stairTag"></span>
+            <span class="badge score">🏆<span id="scoreVal">0</span></span>
+            <span class="badge moves">👟<span id="movesVal">8</span></span>
+            <button class="itm" id="btnBackHome" style="background:var(--btn-gold);color:#fff;">🏠</button>
+        </div>
+        <div class="stage-dots" id="stageDots"></div><div class="card-grid" id="cardGrid"></div>
+        <div class="dock">
+            <button class="itm" id="btnHint">💡<span class="cnt" id="hintCnt">2</span></button>
+            <button class="itm" id="btnShuffle">🔀<span class="cnt" id="shuffleCnt">2</span></button>
+            <button class="itm" id="btnBomb">💣<span class="cnt" id="bombCnt">1</span></button>
+            <button class="itm" id="btnShare">📢+3步</button>
+        </div>
+    </div>
+    <div id="modalContainer"></div><div id="toastContainer"></div>
+</div>
+
+<script>
+(function(){
+    var $=function(id){return document.getElementById(id);};
+    var PREF='pgV32_',RNK='rnkV32',APW='apw32';
+    var ia2=false,ig2=false,pn='';
+    var cr=0,cs=0,ts=0,cds=[],si2=null,mv=8,hn=2,sn=2,bn=1;
+    var ga=false,pc=false,ri=[],us={},rc2={},ra={};
+    var ax=null;
+    function iA(){if(!ax)try{ax=new AudioContext();}catch(e){}if(ax&&ax.state==='suspended')ax.resume();}
+    function tn(f,t,d,v){if(!ax)return;var o=ax.createOscillator(),g=ax.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v||0.04,ax.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ax.currentTime+d);o.connect(g);g.connect(ax.destination);o.start();o.stop(ax.currentTime+d);}
+    function sc2(){tn(660,'sine',0.1);tn(880,'sine',0.1,0.07);}function sw2(){tn(250,'square',0.15);}function sco2(){tn(880,'triangle',0.08);tn(1100,'triangle',0.08,0.06);tn(1320,'triangle',0.1,0.08);}
+
+    function initCosmic(id){var c=$(id);if(!c)return;c.innerHTML='';for(var i=0;i<60;i++){var d=document.createElement('div');d.className='star-particle';var s=Math.random()*2+0.5;d.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;width:'+s+'px;height:'+s+'px;--d:'+(Math.random()*3+2)+'s;--dl:'+Math.random()*3+'s;';c.appendChild(d);}}
+    initCosmic('loginCosmicBg');initCosmic('adminCosmicBg');initCosmic('coverCosmicBg');
+
+    // 用户密码管理
+    function getUserPwd(name){var p=localStorage.getItem('pwd_'+name);return p?p:null;}
+    function setUserPwd(name,pwd){localStorage.setItem('pwd_'+name,pwd);}
+    function checkUserPwd(name,pwd){var sp=getUserPwd(name);return sp&&sp===pwd;}
+
+    function sp(){var d={cr:cr,cs:cs,ts:ts,hn:hn,sn:sn,bn:bn,us:us,rc:rc2,ra:ra,ia:ia2,iga:ig2};localStorage.setItem(PREF+pn,JSON.stringify(d));if(pn)localStorage.setItem('lu6',pn);}
+    function lp(){if(!pn)return false;var s=localStorage.getItem(PREF+pn);if(s){try{var d=JSON.parse(s);cr=d.cr||0;cs=d.cs||0;ts=d.ts||0;hn=d.hn??2;sn=d.sn??2;bn=d.bn??1;us=d.us||{};rc2=d.rc||{};ra=d.ra||{};ia2=d.ia||false;ig2=d.iga||false;return true;}catch(e){}}return false;}
+    function gR(){var s=localStorage.getItem(RNK);return s?JSON.parse(s):{users:{}};}
+    function sR(r){localStorage.setItem(RNK,JSON.stringify(r));}
+    function cA(){return RMS.every(function(r){return rc2[r.id];});}
+    function ru(idx){if(ig2||ia2||rc2[idx]||rc2[idx-1]||idx===0)return true;return(us[RMS[idx-1]?RMS[idx-1].id:0]||0)>=(RMS[idx-1]?RMS[idx-1].tS:0);}
+    function rcc(idx){return rc2[idx]||(us[idx]||0)>=RMS[idx].tS;}
+    function utl(){document.querySelectorAll('.planet-spiral').forEach(function(p){var ri=parseInt(p.dataset.room);p.classList.remove('locked','completed');if(rcc(ri))p.classList.add('completed');else if(!ru(ri))p.classList.add('locked');});}
+    function uS(n,sc){var r=gR();if(!r.users[n])r.users[n]={name:n,score:0};if(sc>r.users[n].score)r.users[n].score=sc;sR(r);}
+    function t(msg){$('toastContainer').innerHTML='<div class="toast">'+msg+'</div>';setTimeout(function(){$('toastContainer').innerHTML='';},2000);}
+    function sM(t2,m,b){$('modalContainer').innerHTML='<div class="modal"><div class="modal-box"><h3>'+t2+'</h3><p>'+(m||'')+'</p><div>'+(b||'')+'</div></div></div>';}
+    function hM(){$('modalContainer').innerHTML='';}
+    function sAL(){$('loginScreen').classList.add('hidden');$('adminLoginScreen').classList.remove('hidden');}
+    function bUL(){$('adminLoginScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');}
+    function aL(){var pw=$('adminPasswordInput').value;if(pw==='admin888'){ia2=true;ig2=true;pn='管理员';$('welcomeUser').textContent=pn;$('adminBadge').style.display='inline';$('adminLoginScreen').classList.add('hidden');$('coverScreen').classList.remove('hidden');sp();t('✅管理员·可查看全部台阶');}else t('❌密码错误');}
+    
+    function setFirstPwd(){var np=$('userPasswordInput').value.trim();if(!np){t('请输入密码');return;}var name=$('nicknameInput').value.trim();if(!name){t('请输入昵称');return;}setUserPwd(name,np);t('✅密码已设置，请登录');}
+    
+    function login(){var inp=$('nicknameInput').value.trim();var pwd=$('userPasswordInput').value.trim();if(!inp){t('请输入昵称');return;}var haspwd=getUserPwd(inp);if(!haspwd){t('请先点击"首次使用，设置密码"');return;}if(!checkUserPwd(inp,pwd)){t('密码错误');return;}pn=inp;var has=lp();if(!has){cr=0;cs=0;ts=0;hn=2;sn=2;bn=1;us={};rc2={};ra={};ia2=false;ig2=false;}if(cA()){ia2=true;ig2=true;}$('welcomeUser').textContent=pn;if(ia2||ig2||Object.values(ra).some(function(v){return v;}))$('adminBadge').style.display='inline';else $('adminBadge').style.display='none';$('loginScreen').classList.add('hidden');$('coverScreen').classList.remove('hidden');utl();sp();}
+    
+    function logout(){pn='';us={};rc2={};ra={};ia2=false;ig2=false;$('coverScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');$('rankScreen').classList.add('hidden');$('stairsPanelScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');}
+    function rap(){var apc=$('adminPanelContainer');if(!apc)return;if(!ig2&&!ia2){apc.innerHTML='';return;}var r=gR();var users=Object.values(r.users).sort(function(a,b){return b.score-a.score;});var h='<div class="admin-panel"><h3>👑 管理员面板</h3><p>用户总数：'+users.length+'</p>';h+='<input id="rstNm" placeholder="用户昵称"><button id="bRst">重置单个用户</button>';h+='<button id="bClrAll" style="background:#900;">🗑️ 清除全部用户数据</button></div>';apc.innerHTML=h;setTimeout(function(){var b1=$('bRst'),b2=$('bClrAll');if(b1)b1.onclick=function(){var nm=$('rstNm')?.value?.trim();if(!nm){t('请输入昵称');return;}var r=gR();if(r.users[nm]){delete r.users[nm];sR(r);localStorage.removeItem(PREF+nm);t('✅已重置用户:'+nm);rRL();}else t('未找到');};if(b2)b2.onclick=function(){if(confirm('⚠️ 警告：这将清除所有用户的游戏进度和排行榜数据！确定吗？')){localStorage.removeItem(RNK);var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith(PREF))keys.push(k);}keys.forEach(function(k){localStorage.removeItem(k);});t('✅已清除全部用户数据');rRL();}};},100);}
+    function rRL(){var r=gR();var users=Object.values(r.users).sort(function(a,b){return b.score-a.score;});var h='';if(!users.length)h='<p style="color:#aaa;text-align:center;padding:40px;">暂无数据</p>';else{h+='<p style="text-align:center;color:#8a7a5a;">🏅共'+users.length+'位学霸</p>';users.forEach(function(u,i){var nc=i===0?'gold':i===1?'silver':i===2?'bronze':'normal';var im=u.name===pn;h+='<div class="rank-item'+(im?' me':'')+'"><div class="rank-num '+nc+'">'+(i+1)+'</div><div class="rank-name">'+u.name+(im?'(我)':'')+'</div><div class="rank-score">🏆'+u.score+'</div></div>';});}$('rankList').innerHTML=h;rap();}
+    function sWT(tab){document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});if(tab==='game'){$('coverScreen').classList.remove('hidden');$('rankScreen').classList.add('hidden');$('stairsPanelScreen').classList.add('hidden');$('tabGame').classList.add('active');}else{$('coverScreen').classList.add('hidden');$('rankScreen').classList.remove('hidden');$('stairsPanelScreen').classList.add('hidden');$('tabRank').classList.add('active');rRL();}}
+
+  // ==================== 完整配对库（约680组，陕西中考全覆盖） ====================
+// 维度说明: d=1概念 d=2单位符号 d=3公式 d=4变形 d=5定律规律 d=6实验结论 d=7常数
+// 每个台阶4组配对，共约170个台阶
+
+var AP = []; var pc2 = 0; var upSet = new Set();
+function ap(m, d, a, b, h) { var k = (a + '|' + b).toLowerCase(), kr = (b + '|' + a).toLowerCase(); if (upSet.has(k) || upSet.has(kr)) return; upSet.add(k); pc2++; AP.push({ id: 'P' + String(pc2).padStart(5, '0'), m: m, d: d, a: a, b: b, h: h || '' }); }
+
+// ==================== 一、力学（约260组） ====================
+
+// 1.1 参照物与运动（概念+真题）
+ap('力学',1,'参照物','判断物体运动时被选作标准的物体','基本概念');
+ap('力学',1,'参照物的选取要求','不能选研究对象本身（否则永远静止）','必记知识');
+ap('力学',1,'运动与静止的判断','相对于参照物的位置是否发生改变','必记知识');
+ap('力学',1,'相对运动与相对静止','两物体相对参照物的位置改变情况','必记知识');
+ap('力学',6,'跑步过程中以标语牌为参照物','运动员是运动的','2021第12题');
+ap('力学',6,'比赛中以看台为参照物','苏炳添是运动的','2022第12题');
+ap('力学',6,'行驶的车上看到槐树向后运动','是以车为参照物（不是地面）','2024第5题');
+ap('力学',6,'地铁列车运行时相对于站台','是运动的（不是静止）','2017第2题');
+ap('力学',6,'羽毛球在下落过程中相对地面','是运动的','2023第6题');
+
+// 1.2 速度与运动
+ap('力学',1,'速度的物理意义','表示物体运动快慢（v=s/t）','必记知识');
+ap('力学',1,'平均速度','不是速度的平均值（v=s总/t总）','必记知识');
+ap('力学',1,'匀速直线运动的速度','与路程s和时间t的大小无关','必记知识');
+ap('力学',1,'瞬时速度','物体在某一时刻或某一位置的速度','基本概念');
+ap('力学',6,'测量平均速度的实验原理','v=s/t','实验原理');
+ap('力学',6,'测量平均速度的器材','刻度尺、停表、斜面、小车、金属片','实验器材');
+ap('力学',6,'斜面坡度不宜过大的原因','便于测量时间，减小误差','实验技巧');
+ap('力学',7,'人步行速度','约1.1 m/s','生活常识');
+ap('力学',7,'自行车速度','约5 m/s','生活常识');
+ap('力学',7,'初中生50m短跑正常用时','约8s','2023第1题');
+ap('力学',7,'苏炳添百米平均速度','约10.05 m/s','2022第12题');
+ap('力学',7,'跑完全程用时13.5s的平均速度','约7.4 m/s','2017第10题');
+ap('力学',7,'无人配送车速度10km/h行驶2km','需要12min','2020第9题');
+ap('力学',7,'汽车速度72km/h','合20m/s','单位换算');
+
+// 1.3 测量与误差
+ap('力学',1,'刻度尺读数','估读到分度值下一位','必记知识');
+ap('力学',6,'刻度尺的使用方法','刻度线紧贴被测物体，视线与尺面垂直','实验基础');
+ap('力学',6,'秒表读数方法','小盘分钟数+大盘秒数，不估读','实验基础');
+ap('力学',1,'分度值','测量工具标尺上相邻两刻度线所代表的数值','基本概念');
+ap('力学',1,'量程','测量工具的测量范围','基本概念');
+ap('力学',1,'减小长度测量误差','多次测量取平均值','必记知识');
+ap('力学',6,'多次测量求平均值的目的','减小误差，不能消除错误','实验方法');
+ap('力学',1,'测量值与真实值的差异','误差，不可避免','基本概念');
+ap('力学',1,'误差不是错误','错误可以避免，误差只能减小','必记知识');
+ap('力学',6,'量筒中液体的体积读数','视线与凹液面最低处相平','2017第16题');
+ap('力学',6,'用托盘天平测物体质量','左物右码，先调平','必记知识');
+ap('力学',1,'移动游码','相当于向右盘中加减砝码','必记知识');
+ap('力学',6,'量筒测固体体积','排水法','必记知识');
+ap('力学',6,'天平调平时指针右偏','平衡螺母向左调','2019第17题');
+ap('力学',6,'体温计使用前','要向下甩','2025第18题');
+
+// 1.4 质量与密度
+ap('力学',1,'质量是物体的','基本属性（与形状、状态、位置无关）','必记知识');
+ap('力学',7,'水的密度','1.0×10³ kg/m³ = 1 g/cm³','必记知识');
+ap('力学',1,'密度与质量和体积','无关（是物质特性）','必记知识');
+ap('力学',6,'冰的密度与水相比','冰的密度小于水','2017第9题');
+ap('力学',6,'矿泉瓶结冰后底部凸出','因为冰的密度小于水','2017第9题');
+ap('力学',7,'一名中学生质量最接近','50kg','2022第1题');
+ap('力学',7,'答卷用的笔质量约','10g','2016第2题');
+ap('力学',7,'一枚硬币质量约','5g','常识');
+ap('力学',7,'一个鸡蛋质量约','50g','常识');
+ap('力学',7,'一本物理课本质量约','300g','常识');
+ap('力学',6,'镁合金密度','仅有钢铁的四分之一','2023第5题');
+ap('力学',6,'起重机配重不适合镁合金','因为密度太小','2023第5题');
+ap('力学',6,'测量酒精密度时质量减小','因为酒精易汽化','2020第15题');
+
+// 1.5 力
+ap('力学',5,'物体间力的作用是','相互的','必记知识');
+ap('力学',1,'施力物体同时','也是受力物体','必记知识');
+ap('力学',5,'力的作用效果','改变物体的形状或改变运动状态','必记知识');
+ap('力学',1,'运动状态改变的判断','速度的大小或方向其中一个改变','必记知识');
+ap('力学',5,'力是改变物体运动状态的原因','不是维持物体运动状态的原因','必记知识');
+ap('力学',5,'物体受到非平衡力','运动状态一定改变','必记知识');
+ap('力学',1,'力的三要素','大小、方向、作用点','必记知识');
+ap('力学',1,'弹簧测力计原理','弹性限度内伸长与拉力正比','必记知识');
+ap('力学',5,'合力与分力','等效替代关系，不是真实存在的力','基本概念');
+ap('力学',5,'同一直线上二力合成','同向相加，反向相减，方向与大的相同','基本规律');
+ap('力学',1,'平衡状态','静止状态或匀速直线运动状态','基本概念');
+ap('力学',6,'脚对球和球对脚的力','是一对相互作用力','2015第5题');
+ap('力学',6,'守门员将飞来的足球扑出','表明力可以改变物体的运动状态','2019第4题');
+ap('力学',6,'脚蹬地的同时地对脚施力','力的作用是相互的','2025第8题');
+ap('力学',6,'用力将弓拉弯','说明力可以改变物体的形状','2021第4题');
+ap('力学',6,'扁担被压弯','说明力可以改变物体的形状','2024第7题');
+ap('力学',6,'飞行中的足球受到','重力（没有踢力）','2019第4题');
+ap('力学',6,'轻压鼻夹能使其与鼻梁贴合','说明力可以改变物体的形状','2020第7题');
+
+// 1.6 重力、弹力、摩擦力
+ap('力学',1,'重力产生原因','由于地球对物体的吸引','必记知识');
+ap('力学',1,'重力施力物体','地球','必记知识');
+ap('力学',3,'重力大小与质量','成正比（G=mg）','必记知识');
+ap('力学',1,'重力的方向','竖直向下','必记知识');
+ap('力学',1,'浮力的方向','竖直向上','必记知识');
+ap('力学',1,'摩擦力的方向','与相对运动或相对运动趋势方向相反','必记知识');
+ap('力学',1,'压力的方向','垂直于接触面','必记知识');
+ap('力学',1,'影响滑动摩擦力大小的因素','压力和接触面粗糙程度','必记知识');
+ap('力学',6,'运动鞋底做有花纹','是为了增大摩擦','2015第5题');
+ap('力学',6,'鞋底上有许多花纹','为了增大摩擦','2017第10题');
+ap('力学',6,'瓶盖上的竖条纹','为了增大摩擦','2022第14题');
+ap('力学',6,'路面呈微小凹凸','通过增大接触面粗糙程度增大摩擦力','2021第8题');
+ap('力学',6,'手用力下压墨条','通过增大压力来增大摩擦力','2025第14题');
+ap('力学',6,'墨条向左运动时摩擦力方向','向右','2025第14题');
+ap('力学',6,'滚动摩擦力与滑动摩擦力','滚动摩擦远小于滑动摩擦','生活常识');
+ap('力学',6,'加润滑油减小摩擦','使接触面分离','生活常识');
+
+// 1.7 牛顿第一定律与惯性
+ap('力学',5,'牛顿第一定律','一切物体总保持静止或匀速直线运动状态','必记知识');
+ap('力学',5,'物体不受力或受平衡力时','可能静止也可能匀速直线运动','必记知识');
+ap('力学',5,'受平衡力作用时','运动状态一定不变','基本规律');
+ap('力学',5,'受非平衡力作用时','运动状态一定改变','基本规律');
+ap('力学',6,'探究二力平衡条件的实验','小车在光滑水平面上，改变力和方向','实验方法');
+ap('力学',6,'选择光滑水平面的原因','减小摩擦力对实验的影响','实验技巧');
+ap('力学',1,'惯性现象举例','车启动人后仰、跳远助跑等','必记知识');
+ap('力学',1,'司机系安全带','为了防止惯性带来的危害','必记知识');
+ap('力学',1,'物体惯性大小','只与物体的质量有关','必记知识');
+ap('力学',1,'惯性的错误说法','"受到惯性""惯性作用"都是错误的','必记知识');
+ap('力学',6,'射出的箭继续向前运动','因为具有惯性（不是受到惯性力）','2021第4题');
+ap('力学',6,'地铁刹车不能立即停止','因为具有惯性','2017第2题');
+ap('力学',6,'冲过终点时不能立刻停下来','由于具有惯性','2022第12题');
+ap('力学',6,'鸡蛋未随纸片飞出','因为具有惯性','2019第10题');
+ap('力学',6,'张老师停下时','仍然有惯性（一切物体都有惯性）','2024第7题');
+ap('力学',6,'排球下降过程中惯性','不变（惯性只与质量有关）','2025第8题');
+
+// 1.8 二力平衡与相互作用力
+ap('力学',5,'二力平衡条件','大小相等、方向相反、同一直线、同一物体','必记知识');
+ap('力学',5,'相互作用力特点','大小相等、方向相反、同一直线、不同物体','必记知识');
+ap('力学',1,'平衡力与相互作用力的区分','是否是同一受力物体','必记知识');
+ap('力学',6,'静止时重力与支持力','是一对平衡力','2017第10题');
+ap('力学',6,'茶杯重力与桌面支持力','不是相互作用力','2022第5题');
+ap('力学',6,'脚对球和球对脚的力','相互作用力','2015第5题');
+ap('力学',6,'无人配送车牵引力和阻力','平衡力','2020第9题');
+ap('力学',6,'羽毛球对球拍的力和球拍对球的力','相互作用力','2023第6题');
+
+// 1.9 压强
+ap('力学',1,'压力','垂直作用在物体表面上的力','必记知识');
+ap('力学',1,'压力的作用效果与什么有关','压力和受力面积有关','必记知识');
+ap('力学',1,'压强的物理意义','表示压力作用效果','必记知识');
+ap('力学',1,'增大压强的方法','增大压力或减小受力面积','必记知识');
+ap('力学',1,'减小压强的方法','减小压力或增大受力面积','必记知识');
+ap('力学',6,'探究压力作用效果的影响因素','海绵、小桌、砝码，观察凹陷程度','实验方法');
+ap('力学',6,'海绵代替硬木板的原因','形变明显，便于比较','实验技巧');
+ap('力学',6,'书包带做的比较宽','通过增大受力面积减小压强','2019第5题');
+ap('力学',6,'滑雪板的作用','增大受力面积减小压强','2022第7题');
+ap('力学',6,'榔头前端做的很尖锐','通过减小受力面积增大压强','2015第3题');
+ap('力学',1,'液体压强大小与什么有关','液体密度越大、深度越深','必记知识');
+ap('力学',6,'探究液体内部压强的实验器材','压强计（U形管）、大烧杯、水、盐水','实验器材');
+ap('力学',6,'压强计U形管液面高度差反映','液体压强的大小','实验原理');
+ap('力学',5,'同种液体同一深度','向各个方向的压强相等','基本规律');
+ap('力学',6,'水坝下部比上部宽','因为液体压强随深度增加而增大','2015第4题');
+ap('力学',1,'连通器两侧液面相平条件','同种液体且静止','必记知识');
+ap('力学',1,'连通器原理应用','船闸、茶壶、水位计等','必记知识');
+ap('力学',6,'郑国渠涵洞','可以看作连通器','2022第13题');
+ap('力学',1,'液压机原理','液体能大小不变的传递压强','必记知识');
+ap('力学',1,'大气压现象','马德堡半球实验、吸管喝饮料等','必记知识');
+ap('力学',6,'大气压测量实验','托里拆利实验','必记知识');
+ap('力学',6,'托里拆利实验注意事项','玻璃管内要充满水银，不能有气泡','实验要点');
+ap('力学',6,'托里拆利实验玻璃管倾斜','水银柱高度不变，长度变长','实验现象');
+ap('力学',6,'改用更粗玻璃管','水银柱高度不变','实验结论');
+ap('力学',1,'水银柱高度差与什么无关','与管子粗细、倾斜无关','必记知识');
+ap('力学',1,'大气压随高度的变化','高度越高，大气压越低','必记知识');
+ap('力学',6,'高山顶上大气压','小于标准大气压','生活应用');
+ap('力学',6,'抽水机（水泵）工作原理','大气压将水压上来的','生活应用');
+ap('力学',5,'流体流速与压强关系','流速大的地方压强小','伯努利原理');
+ap('力学',6,'火车安全黄线依据','流体流速大的地方压强小','2015第4题');
+ap('力学',6,'龙舟并排不能太近','流速大压强小，容易相撞','2018第10题');
+ap('力学',6,'对着两张纸中间吹气','纸向中间靠拢（流速大压强小）','2021第13题');
+ap('力学',6,'用吸管喝饮料','利用了大气压强','2015第4题');
+ap('力学',6,'高压锅原理','液体的沸点随气压增大而升高','2015第4题');
+ap('力学',6,'塑料瓶变瘪','证明了大气压强的存在','2022第14题');
+ap('力学',6,'纸杯倒置卡片不掉落','证明了大气压的存在','2023第15题');
+
+// 1.10 浮力
+ap('力学',1,'浮力','液体或气体对浸入其中物体的竖直向上的力','必记知识');
+ap('力学',1,'浮力产生原因','上下表面的压力差','必记知识');
+ap('力学',6,'探究浮力大小与哪些因素有关','弹簧测力计、物体、烧杯、水、盐水','实验器材');
+ap('力学',6,'探究浮力大小的实验步骤','称重法测浮力：F浮=G-F拉','实验方法');
+ap('力学',6,'浮力大小与物体浸没深度关系','完全浸没后，浮力与深度无关','实验结论');
+ap('力学',6,'浮力大小与液体密度关系','液体密度越大，浮力越大','实验结论');
+ap('力学',6,'浮力大小与排开液体体积关系','排开液体体积越大，浮力越大','实验结论');
+ap('力学',1,'物体浮沉状态','漂浮、悬浮、沉底三种','必记知识');
+ap('力学',1,'漂浮或悬浮物体','只受到浮力与重力','必记知识');
+ap('力学',1,'物体的浮沉条件','比较F浮与G物大小','必记知识');
+ap('力学',5,'悬浮与漂浮的区别','悬浮V排=V物，漂浮V排<V物','基本概念');
+ap('力学',3,'阿基米德原理','F浮=G排，也适用于气体','必记知识');
+ap('力学',1,'轮船原理','利用"空心"增大排开液体体积','必记知识');
+ap('力学',1,'排水量','轮船满载时排开水的质量','必记知识');
+ap('力学',1,'潜水艇原理','靠改变自身重力实现浮沉','必记知识');
+ap('力学',1,'密度计原理','漂浮F浮=G，浮力都相等','必记知识');
+ap('力学',6,'天宫课堂乒乓球悬停','不受浮力（失重环境）','2022第15题');
+ap('力学',6,'乒乓球露出水面前浮力','大于重力且浮力不变','2022第15题');
+ap('力学',6,'潜水艇模型上浮方法','应使模型中排水','2021第5题');
+
+// 1.11 功和机械能
+ap('力学',1,'功的定义','力与物体在力的方向上通过距离的乘积','必记知识');
+ap('力学',1,'不做功的三种情况','F=0、s=0、F⊥s','必记知识');
+ap('力学',1,'功率','功与做功所用时间之比','必记知识');
+ap('力学',1,'功率的物理意义','表示做功快慢','必记知识');
+ap('力学',1,'机械能','动能和势能的统称','必记知识');
+ap('力学',1,'动能大小与什么有关','物体的质量和速度','必记知识');
+ap('力学',1,'重力势能与什么有关','物体的质量和所在位置的高度','必记知识');
+ap('力学',1,'弹性势能与什么有关','弹性形变程度','必记知识');
+ap('力学',5,'机械能守恒条件','只受到重力或弹力作用','必记知识');
+ap('力学',5,'机械能守恒','动能和势能相互转化，总量不变','基本规律');
+ap('力学',6,'铅球下落能量转化','重力势能转化为动能','2015第5题');
+ap('力学',6,'物体下落过程中能量转化','重力势能转化为动能','2024第13题');
+ap('力学',6,'大型客机起飞爬升','重力势能增大','2023第7题');
+ap('力学',6,'加速下滑重力势能变化','减小','2022第7题');
+ap('力学',6,'大货车冲上避险车道','动能转化为重力势能','2018第4题');
+ap('力学',6,'"鲲龙"降落过程中重力势能','减小','2025第5题');
+ap('力学',6,'质量相同的物体速度越大','动能越大','2024第18题');
+ap('力学',6,'无人机降落过程中重力势能','减小','2025第5题');
+
+// 1.12 简单机械
+ap('力学',1,'杠杆','能绕着固定点转动的硬棒','必记知识');
+ap('力学',1,'杠杆平衡状态','静止或匀速转动','必记知识');
+ap('力学',1,'力臂','支点到力的作用线的距离','必记知识');
+ap('力学',3,'杠杆平衡条件','F₁L₁ = F₂L₂','必记知识');
+ap('力学',1,'省力杠杆','动力臂>阻力臂，省力费距离','必记知识');
+ap('力学',1,'费力杠杆','动力臂<阻力臂，费力省距离','必记知识');
+ap('力学',1,'等臂杠杆','动力臂=阻力臂，不省力不费力','必记知识');
+ap('力学',1,'定滑轮特点','能改变力的方向，但不省力','必记知识');
+ap('力学',1,'动滑轮特点','能省力，但不能改变力的方向','必记知识');
+ap('力学',5,'任何机械都不能','省功','必记知识');
+ap('力学',1,'机械效率','有用功和总功之比','必记知识');
+ap('力学',1,'同一滑轮组提升重物越重','机械效率越高','必记知识');
+ap('力学',6,'螺丝起子相当于','省力杠杆','2015第3题');
+ap('力学',6,'定滑轮','可以改变施力的方向','2025第6题');
+ap('力学',6,'动滑轮相当于','一个省力杠杆','2019第7题');
+ap('力学',6,'使用斜面可以','省力（不能省功）','2021第15题');
+ap('力学',6,'使用滑轮组既能省力','又能改变力的方向','2020第16题');
+ap('力学',6,'使用滑轮组能不能省功','不能','2020第16题');
+ap('力学',6,'增加起吊物体质量','滑轮组机械效率将增大','2022第9题');
+
+// 1.13 力学单位符号
+ap('力学',2,'路程的符号和单位','符号s，单位m（米）','物理量');
+ap('力学',2,'时间的符号和单位','符号t，单位s（秒）','物理量');
+ap('力学',2,'速度的符号和单位','符号v，单位m/s或km/h','物理量');
+ap('力学',2,'速度单位换算','1m/s = 3.6km/h','单位换算');
+ap('力学',2,'质量的符号和单位','符号m，单位kg（千克）','物理量');
+ap('力学',2,'体积的符号和单位','符号V，单位m³或cm³','物理量');
+ap('力学',2,'体积单位换算','1cm³ = 10⁻⁶ m³，1mL=1cm³','单位换算');
+ap('力学',2,'密度的符号和单位','符号ρ，单位kg/m³或g/cm³','物理量');
+ap('力学',2,'密度单位换算','1g/cm³ = 1000 kg/m³','单位换算');
+ap('力学',2,'力的符号和单位','符号F，单位N（牛顿）','物理量');
+ap('力学',2,'重力的符号和单位','符号G，单位N（牛顿）','物理量');
+ap('力学',2,'压强的符号和单位','符号p，单位Pa（帕斯卡）','物理量');
+ap('力学',2,'压强单位换算','1Pa = 1N/m²','单位换算');
+ap('力学',2,'面积的符号和单位','符号S，单位m²或cm²','物理量');
+ap('力学',2,'面积单位换算','1m² = 10⁴ cm²','单位换算');
+ap('力学',2,'深度的符号和单位','符号h，单位m（米）','物理量');
+ap('力学',2,'浮力的符号和单位','符号F浮，单位N（牛顿）','物理量');
+ap('力学',2,'功的符号和单位','符号W，单位J（焦耳）','物理量');
+ap('力学',2,'功的单位换算','1J = 1N·m','单位换算');
+ap('力学',2,'功率的符号和单位','符号P，单位W（瓦特）','物理量');
+ap('力学',2,'功率的单位换算','1W = 1J/s','单位换算');
+ap('力学',2,'机械效率的符号','符号η，无单位，用%表示','物理量');
+ap('力学',2,'动能的符号和单位','符号Ek，单位J（焦耳）','物理量');
+ap('力学',2,'势能的符号和单位','符号Ep，单位J（焦耳）','物理量');
+ap('力学',2,'摩擦力的符号和单位','符号f，单位N（牛顿）','物理量');
+
+// 1.14 力学公式变形
+ap('力学',3,'速度公式','v = s/t','基本公式');
+ap('力学',4,'速度变形（求路程）','s = v·t','公式变形');
+ap('力学',4,'速度变形（求时间）','t = s/v','公式变形');
+ap('力学',3,'密度公式','ρ = m/V','基本公式');
+ap('力学',4,'密度变形（求质量）','m = ρ·V','公式变形');
+ap('力学',4,'密度变形（求体积）','V = m/ρ','公式变形');
+ap('力学',3,'重力公式','G = m·g','基本公式');
+ap('力学',4,'重力变形（求质量）','m = G/g','公式变形');
+ap('力学',3,'压强公式','p = F/S','基本公式');
+ap('力学',4,'压强变形（求压力）','F = p·S','公式变形');
+ap('力学',4,'压强变形（求受力面积）','S = F/p','公式变形');
+ap('力学',3,'液体压强公式','p = ρ·g·h','基本公式');
+ap('力学',4,'液体压强变形（求深度）','h = p/(ρ·g)','公式变形');
+ap('力学',3,'阿基米德原理','F浮 = ρ液·g·V排','基本公式');
+ap('力学',4,'阿基米德原理变形','F浮 = G排','公式变形');
+ap('力学',3,'功的公式','W = F·s','基本公式');
+ap('力学',4,'功的变形（求力）','F = W/s','公式变形');
+ap('力学',4,'功的变形（求距离）','s = W/F','公式变形');
+ap('力学',3,'功率公式','P = W/t','基本公式');
+ap('力学',4,'功率变形（求功）','W = P·t','公式变形');
+ap('力学',4,'功率变形（求时间）','t = W/P','公式变形');
+ap('力学',4,'功率与速度关系','P = F·v','公式推导');
+ap('力学',3,'机械效率公式','η = W有/W总 × 100%','基本公式');
+ap('力学',3,'滑轮组机械效率','η = G物/(nF)','公式');
+ap('力学',3,'动能表达式','Ek = ½mv²','基本公式');
+ap('力学',3,'重力势能表达式','Ep = mgh','基本公式');
+ap('力学',3,'滑轮组拉力','F = G/n（不计动滑轮重和摩擦）','公式');
+ap('力学',3,'滑轮组拉力（计动滑轮重）','F = (G+G动)/n','公式');
+ap('力学',3,'弹簧测力计原理','F = k·Δx（弹性限度内）','公式');
+ap('力学',3,'液压机原理','F₁/S₁ = F₂/S₂','公式');
+ap('力学',3,'连通器原理','同种液体静止时液面相平','公式');
+
+// 1.15 力学常数
+ap('力学',7,'g的取值','g ≈ 9.8 N/kg（或10N/kg）','常数');
+ap('力学',7,'标准大气压数值','p₀ = 1.013×10⁵ Pa','常数');
+ap('力学',7,'标准大气压水银柱','p₀ = 760mm水银柱','常数');
+ap('力学',7,'水的密度','ρ水 = 1.0×10³ kg/m³','常数');
+
+// ==================== 二、声学（约50组） ====================
+ap('声学',1,'一切发声的物体都在','振动','必记知识');
+ap('声学',1,'声音的传播需要','介质，真空不能传声','必记知识');
+ap('声学',5,'声音在固体液体气体中传播','固体中最快，其次是液体，气体最慢','必记知识');
+ap('声学',1,'声音的三要素','音调、响度、音色','必记知识');
+ap('声学',1,'音调由什么决定','频率，频率越高音调越高','必记知识');
+ap('声学',1,'响度由什么决定','振幅，振幅越大响度越大','必记知识');
+ap('声学',1,'音色由什么决定','发声体材料和结构','必记知识');
+ap('声学',1,'减弱噪声三种途径','声源处、传播中、人耳处','必记知识');
+ap('声学',1,'乐音和噪声','没有严格界限','必记知识');
+ap('声学',1,'声音的利用','传递信息和传递能量','必记知识');
+ap('声学',6,'声音尖锐刺耳说明','音调高','2017第1题');
+ap('声学',6,'抽气时声音变小原因','介质减少','2017第1题');
+ap('声学',6,'真空不能传声的结论','由实验+推理得出','2017第1题');
+ap('声学',6,'分辨鸟鸣声和流水声靠','音色','2019第1题');
+ap('声学',6,'"放声高歌"的"高"指','响度大','2021第2题');
+ap('声学',6,'辨别不同乐器声靠','音色','2021第2题');
+ap('声学',6,'改变试管内水量吹气','改变音调','2020第2题');
+ap('声学',6,'禁止鸣笛是在哪里减弱噪声','声源处','2020第2题');
+ap('声学',6,'B超诊断仪利用','超声波','2020第2题');
+ap('声学',6,'用力敲鼓是为了提高','响度','2023第2题');
+ap('声学',6,'分辨腰鼓声音靠','音色','2023第2题');
+ap('声学',6,'"响亮"描述的是声音的','响度','2024第11题');
+ap('声学',6,'振幅越大什么越大','响度','2025第3题');
+ap('声学',6,'声音在传播过程中速度','不变','2025第3题');
+ap('声学',6,'不同乐器音色','不同','2025第3题');
+ap('声学',2,'频率的符号和单位','符号f，单位Hz（赫兹）','物理量');
+ap('声学',2,'周期的符号和单位','符号T，单位s（秒）','物理量');
+ap('声学',2,'波长的符号和单位','符号λ，单位m（米）','物理量');
+ap('声学',2,'声音强弱的单位','dB（分贝）','物理量');
+ap('声学',2,'振幅的符号和单位','符号A，单位m（米）','物理量');
+ap('声学',3,'频率与周期关系','f = 1/T','基本公式');
+ap('声学',4,'周期与频率关系','T = 1/f','公式变形');
+ap('声学',3,'声速公式','v = s/t','基本公式');
+ap('声学',3,'回声测距公式','s = v·t/2','应用公式');
+ap('声学',3,'波长公式','λ = v/f','基本公式');
+ap('声学',3,'波速公式','v = λ·f','基本公式');
+ap('声学',7,'15℃空气中声速','v = 340 m/s','常数');
+ap('声学',7,'人耳听觉频率范围','20Hz ~ 20000Hz','常数');
+ap('声学',7,'区分回声的最小时间','0.1秒','17米距离');
+
+// ==================== 三、光学（约70组） ====================
+ap('光学',1,'光是一种电磁波','能在真空中传播','必记知识');
+ap('光学',1,'光沿直线传播条件','同种均匀介质','必记知识');
+ap('光学',1,'光速','3×10⁸ m/s（真空中）','必记知识');
+ap('光学',1,'光年','光在真空中一年传播的距离，长度单位','基本概念');
+ap('光学',1,'光遇到障碍物','会发生反射','必记知识');
+ap('光学',5,'镜面反射和漫反射','每条光线都遵循光的反射定律','必记知识');
+ap('光学',5,'平面镜成像特点','等大、等距、正立、虚像，像与物对称','必记知识');
+ap('光学',1,'人远离平面镜像大小','不变','必记知识');
+ap('光学',1,'光的折射','从一种介质斜射入另一种介质方向改变','必记知识');
+ap('光学',5,'反射光路和折射光路','都是可逆的','必记知识');
+ap('光学',1,'白光由什么组成','各种色光复合','必记知识');
+ap('光学',1,'光的三基色','红、绿、蓝','必记知识');
+ap('光学',1,'凸透镜对光有','会聚作用','必记知识');
+ap('光学',1,'凹透镜对光有','发散作用','必记知识');
+ap('光学',5,'凸透镜成实像特点','光路可逆','必记知识');
+ap('光学',5,'一倍焦距分虚实','二倍焦距分大小','必记知识');
+ap('光学',1,'实像与虚像判断','实像能成在光屏上','必记知识');
+ap('光学',1,'眼睛结构与什么类似','照相机','必记知识');
+ap('光学',1,'近视眼成因','晶状体太厚，像在视网膜前','必记知识');
+ap('光学',1,'近视眼矫正','凹透镜','必记知识');
+ap('光学',1,'远视眼成因','晶状体太薄，像在视网膜后','必记知识');
+ap('光学',1,'远视眼矫正','凸透镜','必记知识');
+ap('光学',6,'水中倒影是什么现象','光的反射','2023第4题');
+ap('光学',6,'手影游戏是什么现象','光的直线传播','2023第4题');
+ap('光学',6,'海市蜃楼是什么现象','光的折射','2023第4题');
+ap('光学',6,'雨后彩虹是什么现象','光的色散','2023第4题');
+ap('光学',6,'验钞机利用什么光','紫外线','2019第3题');
+ap('光学',6,'筷子弯折是什么现象','光的折射','2019第3题');
+ap('光学',6,'照相机镜头相当于','凸透镜','2020第14题');
+ap('光学',6,'拍照时镜头与被拍物体距离','大于二倍焦距','2020第14题');
+ap('光学',6,'想把文字拍得更大','将镜头靠近石碑','2020第14题');
+ap('光学',6,'桥在水中的倒影形成','光的反射，虚像','2022第11题');
+ap('光学',6,'放大镜成像规律','物距小于一倍焦距','2024第20题');
+ap('光学',6,'凸透镜成像实验调节','烛焰透镜光屏中心在同一高度','2024第20题');
+ap('光学',6,'手指遮挡凸透镜一部分','光屏上仍能成完整像','2024第20题');
+ap('光学',2,'光速的符号和数值','符号c，c = 3×10⁸ m/s','物理量');
+ap('光学',2,'焦距的符号和单位','符号f，单位m或cm','物理量');
+ap('光学',2,'物距的符号和单位','符号u，单位m或cm','物理量');
+ap('光学',2,'像距的符号和单位','符号v，单位m或cm','物理量');
+ap('光学',2,'折射率的符号','符号n，无单位','物理量');
+ap('光学',2,'入射角的符号','符号i（或θ₁）','物理量');
+ap('光学',2,'反射角的符号','符号r（或θ₁\'）','物理量');
+ap('光学',3,'折射率公式','n = c/v','基本公式');
+ap('光学',3,'凸透镜成像公式','1/f = 1/u + 1/v','基本公式');
+ap('光学',3,'光的反射定律公式','入射角 = 反射角','基本公式');
+ap('光学',5,'凸透镜u>2f成像','倒立缩小实像','照相机原理');
+ap('光学',5,'凸透镜f<u<2f成像','倒立放大实像','投影仪原理');
+ap('光学',5,'凸透镜u<f成像','正立放大虚像','放大镜原理');
+ap('光学',5,'凸透镜动态成像规律','物近像远像变大','一倍焦距分虚实');
+ap('光学',7,'光在水中速度','v ≈ 2.25×10⁸ m/s','常数');
+ap('光学',7,'光在玻璃中速度','v ≈ 2×10⁸ m/s','常数');
+ap('光学',7,'1光年','≈ 9.46×10¹⁵ m','常数');
+
+// ==================== 四、热学（约70组） ====================
+ap('热学',1,'物质由什么组成','分子或原子','必记知识');
+ap('热学',1,'原子由什么组成','原子核和电子','必记知识');
+ap('热学',1,'原子核由什么组成','质子和中子','必记知识');
+ap('热学',1,'分子动理论','大量分子、不停运动、有间隙','必记知识');
+ap('热学',1,'扩散现象','不同物质相互接触彼此进入对方','必记知识');
+ap('热学',5,'扩散快慢与温度','温度越高，扩散越快','必记知识');
+ap('热学',1,'分子间引力斥力','同时存在、同时增大减小','必记知识');
+ap('热学',1,'固体难压缩原因','分子间有斥力','必记知识');
+ap('热学',1,'固体难拉伸原因','分子间有引力','必记知识');
+ap('热学',1,'温度','表示物体的冷热程度','必记知识');
+ap('热学',1,'温度计原理','利用液体热胀冷缩','必记知识');
+ap('热学',7,'人体正常体温','约37℃','必记知识');
+ap('热学',1,'体温计使用','用前下甩，读数可离开人体','必记知识');
+ap('热学',1,'熔化、汽化、升华','吸热过程','必记知识');
+ap('热学',1,'凝固、液化、凝华','放热过程','必记知识');
+ap('热学',1,'晶体和非晶体区别','有无固定熔点','必记知识');
+ap('热学',1,'蒸发发生位置','只发生在液体表面','必记知识');
+ap('热学',1,'沸腾发生位置','液体内部和表面同时','必记知识');
+ap('热学',1,'影响蒸发快慢因素','温度、表面积、空气流速','必记知识');
+ap('热学',5,'液体沸腾特点','吸热但温度保持不变','必记知识');
+ap('热学',5,'液面气压与沸点','气压越高沸点越高','必记知识');
+ap('热学',1,'雾、露、"白气"是','液化形成','必记知识');
+ap('热学',1,'霜、窗花是','凝华形成','必记知识');
+ap('热学',1,'樟脑球变小、冰冻衣服变干','升华','必记知识');
+ap('热学',1,'改变内能的两种方法','做功和热传递','必记知识');
+ap('热学',1,'物体内能增加温度','不一定升高','必记知识');
+ap('热学',1,'比热容大特点','吸热多放热多，升温慢降温慢','必记知识');
+ap('热学',1,'内燃机四冲程','吸气、压缩、做功、排气','必记知识');
+ap('热学',1,'压缩冲程能量转化','机械能→内能','必记知识');
+ap('热学',1,'做功冲程能量转化','内能→机械能','必记知识');
+ap('热学',1,'热值','燃料完全燃烧放热与质量之比','必记知识');
+ap('热学',1,'热值、比热容、密度','都是物质本身的性质','必记知识');
+ap('热学',5,'能量守恒定律','能量不会凭空产生或消失','必记知识');
+ap('热学',6,'冰挂形成是什么现象','凝固','2015第1题');
+ap('热学',6,'霜的形成是什么现象','凝华','2015第1题');
+ap('热学',6,'白气形成是什么','液化','2019第2题');
+ap('热学',6,'冰块保鲜利用什么','冰熔化吸热','2020第4题');
+ap('热学',6,'闻到酒精气味说明','分子永不停息做无规则运动','2015第6题');
+ap('热学',6,'压缩空气棉花燃烧','做功改变内能','2025第18题');
+ap('热学',6,'干冰直接变气态叫','升华','2025第13题');
+ap('热学',6,'热量能不能说"含有"','不能（热量是过程量）','2024第5题');
+ap('热学',2,'温度的符号和单位','符号t（或T），单位℃（或K）','物理量');
+ap('热学',2,'热力学温度与摄氏度','T = t + 273','换算');
+ap('热学',2,'热量的符号和单位','符号Q，单位J（焦耳）','物理量');
+ap('热学',2,'比热容的符号和单位','符号c，单位J/(kg·℃)','物理量');
+ap('热学',2,'热值的符号和单位','符号q，单位J/kg或J/m³','物理量');
+ap('热学',2,'内能的符号和单位','符号U（或E），单位J','物理量');
+ap('热学',3,'热量公式','Q = c·m·Δt','基本公式');
+ap('热学',4,'热量变形（求比热容）','c = Q/(m·Δt)','公式变形');
+ap('热学',4,'热量变形（求质量）','m = Q/(c·Δt)','公式变形');
+ap('热学',4,'热量变形（求温度变化）','Δt = Q/(c·m)','公式变形');
+ap('热学',3,'吸热公式','Q吸 = c·m·(t - t₀)','基本公式');
+ap('热学',3,'放热公式','Q放 = c·m·(t₀ - t)','基本公式');
+ap('热学',3,'燃料完全燃烧放热','Q = m·q','基本公式');
+ap('热学',3,'气体燃料完全燃烧放热','Q = V·q','基本公式');
+ap('热学',3,'热平衡方程','Q吸 = Q放（无热量损失）','基本公式');
+ap('热学',3,'热机效率','η = W有用/Q放 × 100%','基本公式');
+ap('热学',7,'水的比热容','c水 = 4.2×10³ J/(kg·℃)','常数');
+ap('热学',7,'冰的熔点','0℃（标准大气压）','常数');
+ap('热学',7,'水的沸点','100℃（标准大气压）','常数');
+
+// ==================== 五、电学（约90组） ====================
+ap('电学',1,'带电体的基本性质','吸引轻小物体','必记知识');
+ap('电学',1,'摩擦起电的实质','电子的转移（不是创造电荷）','必记知识');
+ap('电学',1,'电路的组成','电源、导线、开关、用电器','必记知识');
+ap('电学',1,'电路的三种状态','通路、断路、短路','必记知识');
+ap('电学',1,'导体和绝缘体','导体易导电，绝缘体不易导电','必记知识');
+ap('电学',1,'常见导体','金属、石墨、人体、大地、酸碱盐溶液','生活常识');
+ap('电学',1,'常见绝缘体','橡胶、玻璃、塑料、陶瓷、干木头','生活常识');
+ap('电学',1,'电流形成','电荷的定向移动','必记知识');
+ap('电学',1,'电流方向','正电荷定向移动的方向','基本概念');
+ap('电学',1,'电压是形成电流的原因','有电压不一定有电流','必记知识');
+ap('电学',7,'家庭电路电压','220V','必记知识');
+ap('电学',7,'人体安全电压','≤36V','必记知识');
+ap('电学',7,'一节干电池电压','1.5V','必记知识');
+ap('电学',6,'电流表使用','串联、正入负出、不超过量程','必记知识');
+ap('电学',6,'电压表使用','并联、正入负出、不超过量程','必记知识');
+ap('电学',1,'影响电阻大小因素','材料、长度、横截面积、温度','必记知识');
+ap('电学',5,'金属导体的电阻','随温度升高而增大','必记知识');
+ap('电学',1,'额定电功率和实际电功率','额定只有一个，实际有无数个','必记知识');
+ap('电学',6,'伏安法测电阻原理','R=U/I','必记知识');
+ap('电学',6,'伏安法测电功率原理','P=UI','必记知识');
+ap('电学',5,'串联电路电流','处处相等','必记知识');
+ap('电学',5,'串联电路电压','总电压等于各部分电压之和','基本规律');
+ap('电学',5,'并联电路电压','各处相等','必记知识');
+ap('电学',5,'并联电路电流','总电流等于各支路电流之和','基本规律');
+ap('电学',1,'纯电阻电路Q与W','相等','必记知识');
+ap('电学',1,'非纯电阻电路Q与W','Q<W','必记知识');
+ap('电学',1,'安全用电基本原则','不接触低压带电体，不靠近高压带电体','必记知识');
+ap('电学',1,'开关连接位置','用电器和火线之间','必记知识');
+ap('电学',6,'LED灯材料属于','半导体','2015第9题');
+ap('电学',6,'白光LED用什么色光','红、绿、蓝','2015第9题');
+ap('电学',6,'发现有人触电','应立即切断电源（不能用手拉）','2015第7题');
+ap('电学',6,'开关必须接在','火线上（不能接零线）','2015第7题');
+ap('电学',1,'核电站获得核能途径','核裂变','2015第7题');
+ap('电学',1,'煤石油天然气属于','不可再生能源','2015第7题');
+ap('电学',6,'三线插头最长脚是','接地线','2016第5题');
+ap('电学',6,'家庭电路维修前','断电','2016第5题');
+ap('电学',6,'拔插头正确做法','捏插头（不能拽电线）','2016第5题');
+ap('电学',1,'发电机原理','电磁感应','2016第6题');
+ap('电学',1,'太阳能属于什么能源','可再生能源','2020第1题');
+ap('电学',6,'验电器工作原理','同种电荷相互排斥','2024第14题');
+ap('电学',1,'超导现象','极低温度下电阻消失','2018第13题');
+ap('电学',2,'电流的符号和单位','符号I，单位A（安培）','物理量');
+ap('电学',2,'电压的符号和单位','符号U，单位V（伏特）','物理量');
+ap('电学',2,'电阻的符号和单位','符号R，单位Ω（欧姆）','物理量');
+ap('电学',2,'电功的符号和单位','符号W，单位J或kW·h','物理量');
+ap('电学',2,'电功率的符号和单位','符号P，单位W（瓦特）','物理量');
+ap('电学',2,'电能的常用单位','kW·h（千瓦时/度）','物理量');
+ap('电学',2,'电能单位换算','1kW·h = 3.6×10⁶ J','单位换算');
+ap('电学',2,'电荷量的符号和单位','符号Q，单位C（库仑）','物理量');
+ap('电学',3,'欧姆定律','I = U/R','基本公式');
+ap('电学',4,'欧姆变形（求电压）','U = I·R','公式变形');
+ap('电学',4,'欧姆变形（求电阻）','R = U/I','公式变形');
+ap('电学',3,'电功公式','W = U·I·t','基本公式');
+ap('电学',4,'电功变形','W = P·t','公式变形');
+ap('电学',3,'电功率公式','P = U·I','基本公式');
+ap('电学',4,'电功率变形1','P = I²·R（串联适用）','公式变形');
+ap('电学',4,'电功率变形2','P = U²/R（并联适用）','公式变形');
+ap('电学',3,'焦耳定律','Q = I²·R·t','基本公式');
+ap('电学',3,'纯电阻电路','Q = W = UIt = I²Rt = U²t/R','公式');
+ap('电学',3,'串联电阻','R总 = R₁ + R₂','基本公式');
+ap('电学',3,'并联电阻','1/R总 = 1/R₁ + 1/R₂','基本公式');
+ap('电学',3,'串联分压','U₁:U₂ = R₁:R₂','比例关系');
+ap('电学',3,'并联分流','I₁:I₂ = R₂:R₁','比例关系');
+ap('电学',3,'电阻定律','R = ρ·L/S','基本公式');
+ap('电学',3,'电功率与电阻（串联）','P₁:P₂ = R₁:R₂','比例关系');
+ap('电学',3,'电功率与电阻（并联）','P₁:P₂ = R₂:R₁','比例关系');
+
+// ==================== 六、磁学（约30组） ====================
+ap('磁学',1,'磁体','具有磁性的物体（吸引铁钴镍）','必记知识');
+ap('磁学',1,'磁极','磁体上磁性最强的部分（N极和S极）','必记知识');
+ap('磁学',5,'同名磁极','相互排斥','必记知识');
+ap('磁学',5,'异名磁极','相互吸引','必记知识');
+ap('磁学',1,'磁场是真实存在的','磁感线是假想的','必记知识');
+ap('磁学',5,'磁体外部磁感线','N极出发回到S极','必记知识');
+ap('磁学',1,'地磁南极在地理','北极附近','必记知识');
+ap('磁学',6,'奥斯特实验','通电导体周围存在磁场','必记知识');
+ap('磁学',1,'电磁铁磁性强弱因素','电流大小、线圈匝数、有无铁芯','必记知识');
+ap('磁学',1,'电磁铁优点','磁性有无、强弱、极性都可控','必记知识');
+ap('磁学',1,'电动机原理','通电导体在磁场中受力','必记知识');
+ap('磁学',1,'发电机原理','电磁感应现象','必记知识');
+ap('磁学',1,'产生感应电流条件','闭合电路、部分导体切割磁感线','必记知识');
+ap('磁学',7,'电磁波速度','c = 3×10⁸ m/s','必记知识');
+ap('磁学',1,'化石能源','煤、石油、天然气','必记知识');
+ap('磁学',1,'核能','一次能源，不可再生','必记知识');
+
+// ==================== 七、初中物理常用常数表（约30组） ====================
+ap('常数',7,'真空中光速','c = 3×10⁸ m/s','常数');
+ap('常数',7,'15℃空气中声速','v = 340 m/s','常数');
+ap('常数',7,'水的密度','ρ = 1.0×10³ kg/m³','常数');
+ap('常数',7,'水的比热容','c = 4.2×10³ J/(kg·℃)','常数');
+ap('常数',7,'重力加速度','g = 9.8 N/kg','常数');
+ap('常数',7,'标准大气压','p₀ = 1.013×10⁵ Pa','常数');
+ap('常数',7,'标准大气压水银柱','760 mm','常数');
+ap('常数',7,'家庭电路电压','220 V','常数');
+ap('常数',7,'人体安全电压','≤36 V','常数');
+ap('常数',7,'一节干电池电压','1.5 V','常数');
+ap('常数',7,'中国交流电频率','50 Hz','常数');
+ap('常数',7,'冰的熔点','0℃','常数');
+ap('常数',7,'水的沸点（标准大气压）','100℃','常数');
+ap('常数',7,'人体正常体温','约37℃','常数');
+ap('常数',7,'光在水中的速度','约2.25×10⁸ m/s','常数');
+ap('常数',7,'光在玻璃中的速度','约2×10⁸ m/s','常数');
+ap('常数',7,'1光年','≈ 9.46×10¹⁵ m','常数');
+ap('常数',7,'1kW·h','= 3.6×10⁶ J','常数');
+ap('常数',7,'1m/s','= 3.6 km/h','常数');
+ap('常数',7,'1g/cm³','= 1000 kg/m³','常数');
+ap('常数',7,'人步行速度约','1.1 m/s ≈ 4 km/h','常数');
+ap('常数',7,'自行车速度约','5 m/s ≈ 18 km/h','常数');
+ap('常数',7,'电磁波速度','c = 3×10⁸ m/s','常数');
+ap('常数',7,'人耳听觉频率范围','20Hz ~ 20000Hz','常数');
+ap('常数',7,'1标准大气压约','10.3m水柱','常数');
+
+console.log('✅ 配对库统计：共 ' + AP.length + ' 组');
+console.log('📊 按每台阶4组计算，共 ' + Math.ceil(AP.length / 4) + ' 个台阶');
+
+    console.log('✅ 配对库统计：共 ' + AP.length + ' 组');
+    document.getElementById('pairCountDisplay') && (document.getElementById('pairCountDisplay').innerText = '📚 ' + AP.length + '组配对');
+
+    // 台阶配置
+    var moduleGroups = {
+        '力学': AP.filter(p => p.m === '力学').length,
+        '声学': AP.filter(p => p.m === '声学').length,
+        '光学': AP.filter(p => p.m === '光学').length,
+        '热学': AP.filter(p => p.m === '热学').length,
+        '电学': AP.filter(p => p.m === '电学').length,
+        '磁学': AP.filter(p => p.m === '磁学').length,
+        '常数': AP.filter(p => p.m === '常数').length
+    };
+    moduleGroups['综合'] = AP.filter(p => p.m !== '力学' && p.m !== '声学' && p.m !== '光学' && p.m !== '热学' && p.m !== '电学' && p.m !== '磁学' && p.m !== '常数').length;
+
+    var RMS = [
+        {id:0,floor:'1F',scientist:'伽利略',mod:'声学',tS:Math.max(5,Math.ceil(moduleGroups['声学']/4)),sp:3},
+        {id:1,floor:'2F',scientist:'牛顿',mod:'光学',tS:Math.max(6,Math.ceil(moduleGroups['光学']/4)),sp:4},
+        {id:2,floor:'3F',scientist:'阿基米德',mod:'力学',tS:Math.max(8,Math.ceil(moduleGroups['力学']/6)),sp:5},
+        {id:3,floor:'4F',scientist:'帕斯卡',mod:'力学',tS:Math.max(8,Math.ceil(moduleGroups['力学']/6)),sp:5},
+        {id:4,floor:'5F',scientist:'欧姆',mod:'电学',tS:Math.max(6,Math.ceil(moduleGroups['电学']/4)),sp:4},
+        {id:5,floor:'6F',scientist:'法拉第',mod:'电学',tS:Math.max(6,Math.ceil(moduleGroups['电学']/4)),sp:3},
+        {id:6,floor:'7F',scientist:'焦耳',mod:'热学',tS:Math.max(6,Math.ceil(moduleGroups['热学']/4)),sp:4},
+        {id:7,floor:'8F',scientist:'爱因斯坦',mod:'综合',tS:Math.max(5,Math.ceil((moduleGroups['磁学']+moduleGroups['常数']+moduleGroups['综合'])/3)),sp:3}
+    ];
+
+    function gdl(si,t){var r=si/t;if(r<0.2)return 1;if(r<0.4)return 2;if(r<0.6)return 3;if(r<0.8)return 4;return 5;}
+    function gG(){$('coverScreen').classList.add('hidden');$('rankScreen').classList.add('hidden');$('stairsPanelScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');}
+    function bTC(){$('gameScreen').classList.add('hidden');$('stairsPanelScreen').classList.add('hidden');$('coverScreen').classList.remove('hidden');hM();sp();utl();}
+    function sSP(idx){
+        var rm=RMS[idx];
+        var maxStair=(ia2||ig2)?rm.tS:Math.max(us[idx]||0,rm.tS);
+        var h='<h3>'+rm.scientist+'·'+(rm.mod==='综合'?'综合厅':rm.mod)+'</h3>';
+        h+='<p style="color:#8a7a5a;">点击台阶挑战（共'+rm.tS+'台阶）：</p>';
+        for(var i=0;i<rm.tS;i++){
+            var done=i<maxStair;
+            h+='<button class="stair-btn '+(done?'done':'locked')+'" '+(done?'onclick="window.sSF('+idx+','+i+')"':'disabled')+'>台阶'+(i+1)+'</button>';
+        }
+        $('stairsPanelContent').innerHTML=h;
+        $('coverScreen').classList.add('hidden');$('rankScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');
+        $('stairsPanelScreen').classList.remove('hidden');
+    }
+    window.sSF=function(idx,si3){iA();cr=idx;cs=si3;ts=0;ri=[];gG();lS();};
+    function eR(idx){
+        if(!ru(idx)){sM('🔒星球未解锁','请先通关上一个星球！','<button onclick="window.hMF()">确定</button>');return;}
+        iA();cr=idx;
+        if(ia2||ig2){sSP(idx);return;}
+        if(rcc(idx)){sSP(idx);return;}
+        cs=us[idx]||0;ts=0;ri=[];gG();lS();
+    }
+    window.hMF=function(){hM();};
+    function rSD(){var rm=RMS[cr];var ul=us[cr]||0;var c2=Math.floor(ul/rm.sp),tots=Math.ceil(rm.tS/rm.sp);var dc=$('stageDots');dc.innerHTML='';for(var i=0;i<tots;i++){var d=document.createElement('div');d.className='stage-dot';if(i<c2){d.classList.add('done');d.textContent='✓';}else if(i===c2){d.classList.add('current');d.textContent=i+1;}else{d.classList.add('locked');d.textContent='🔒';}dc.appendChild(d);}}
+    function lS(){var rm=RMS[cr],mod=rm.mod,dl=gdl(cs,rm.tS);var pool=AP.filter(function(p){return p.m===mod;});if(mod=='综合')pool=AP.filter(function(p){return p.m==='磁学'||p.m==='常数'||(p.m!=='力学'&&p.m!=='声学'&&p.m!=='光学'&&p.m!=='热学'&&p.m!=='电学'&&p.m!=='磁学'&&p.m!=='常数');});if(pool.length>8)pool=pool.filter(function(p){return p.d===dl;});var fresh=pool.filter(function(p){return!ri.includes(p.id);});var src=fresh;if(src.length<4){var used=pool.filter(function(p){return ri.includes(p.id);});src=src.concat(used.sort(function(){return Math.random()-0.5;}).slice(0,4-src.length));}var sf=src.sort(function(){return Math.random()-0.5;});var sel=[];for(var i=0;i<sf.length;i++){var p=sf[i];if(sel.length>=4)break;if(!sel.find(function(s){return s.id===p.id;})){sel.push(p);if(!ri.includes(p.id))ri.push(p.id);}}cds=[];sel.forEach(function(p,i){cds.push({id:i*2,pi:i,txt:p.a,hint:p.h,elim:false});cds.push({id:i*2+1,pi:i,txt:p.b,hint:p.h,elim:false});});cds.sort(function(){return Math.random()-0.5;});si2=null;ga=true;pc=false;mv=8;$('roomTag').textContent=rm.scientist+'·'+(mod=='综合'?'综合厅':mod);
+    $('stairTag').textContent='台阶'+(Math.floor(cs)+1)+'/'+rm.tS;
+    $('scoreVal').textContent=ts;$('movesVal').textContent=mv;$('hintCnt').textContent=hn;$('shuffleCnt').textContent=sn;$('bombCnt').textContent=bn;rSD();hM();rC();}
+    function rC(){var rem=cds.filter(function(c){return!c.elim;});$('cardGrid').innerHTML='';rem.forEach(function(c){var oi=cds.indexOf(c);var el=document.createElement('div');el.className='pcard';if(si2===oi)el.classList.add('selected');el.textContent=c.txt;el.addEventListener('click',function(){oC(oi);});$('cardGrid').appendChild(el);});if(rem.length===0&&ga){ga=false;ts+=mv*10;$('scoreVal').textContent=ts;var nu=Math.min((us[cr]||0)+1,RMS[cr].tS);us[cr]=nu;uS(pn,ts);sp();if(cs+1<RMS[cr].tS){cs++;sM('✅台阶通过','','<button onclick="window.lSF()">继续</button>');}else{rc2[cr]=true;ra[cr]=true;if(cA()){ia2=true;ig2=true;}sp();utl();sM('🏆星球通关！获得管理权限！','总分:'+ts,'<button onclick="window.bTF()">返回星云螺旋</button>');}}}
+    window.lSF=function(){lS();};window.bTF=function(){bTC();};
+    function oC(idx){if(!ga||mv<=0)return;var c=cds[idx];if(c.elim)return;if(si2===null){si2=idx;rC();return;}if(si2===idx){si2=null;rC();return;}var f=cds[si2];if(f.pi===c.pi&&f.id!==c.id){f.elim=c.elim=true;pc++;ts+=10*pc;if(pc>=2){sco2();sCP('🔥'+pc+'连击！');}else sc2();si2=null;rC();$('scoreVal').textContent=ts;}else{mv--;pc=0;sw2();t('❌剩余'+mv+'步');si2=null;rC();$('movesVal').textContent=mv;if(mv<=0&&cds.filter(function(c){return!c.elim;}).length>0){ga=false;setTimeout(function(){sM('😵步数耗尽','','<button onclick="window.lSF()">🔄重试</button>');},500);}}}
+    function sCP(t2){var p=document.createElement('div');p.className='combo-pop';p.textContent=t2;document.body.appendChild(p);setTimeout(function(){p.remove();},800);}
+    function uH(){if(pc||!ga)return;if(hn<=0){t('提示不足');return;}pc=true;hn--;$('hintCnt').textContent=hn;sp();var um=cds.filter(function(c){return!c.elim;});var pm=new Map();um.forEach(function(c){if(!pm.has(c.pi))pm.set(c.pi,[]);pm.get(c.pi).push(c);});var tg=null;for(var v of pm){if(v[1].length===2){tg=v[1];break;}}if(!tg){t('无配对');pc=false;return;}var i0=cds.indexOf(tg[0]),i1=cds.indexOf(tg[1]);var all=$('cardGrid').querySelectorAll('.pcard');if(all[i0])all[i0].classList.add('hint-glow');if(all[i1])all[i1].classList.add('hint-glow');setTimeout(function(){if(all[i0])all[i0].classList.remove('hint-glow');if(all[i1])all[i1].classList.remove('hint-glow');pc=false;},1800);}
+    function uSh(){if(pc||!ga)return;if(sn<=0){t('洗牌不足');return;}pc=true;sn--;$('shuffleCnt').textContent=sn;sp();var ac=cds.filter(function(c){return!c.elim;});ac.sort(function(){return Math.random()-0.5;});var si3=0;cds.forEach(function(c,i){if(!c.elim)cds[i]=ac[si3++];});si2=null;rC();setTimeout(function(){pc=false;},400);}
+    function uB(){if(pc||!ga)return;if(bn<=0){t('炸弹不足');return;}pc=true;bn--;$('bombCnt').textContent=bn;sp();var ac=cds.filter(function(c){return!c.elim;});if(ac.length<2){t('卡片少');pc=false;return;}var pm=new Map();ac.forEach(function(c){if(!pm.has(c.pi))pm.set(c.pi,[]);pm.get(c.pi).push(c);});var tg=null;for(var v of pm){if(v[1].length===2){tg=v[1];break;}}if(tg){tg[0].elim=tg[1].elim=true;}else ac[0].elim=true;si2=null;rC();setTimeout(function(){pc=false;},400);}
+    function sS(){mv+=3;$('movesVal').textContent=mv;t('📢+3步');}
+
+    document.addEventListener('DOMContentLoaded',function(){
+        $('btnLogin').addEventListener('click',login);
+        $('btnSetFirstPwd').addEventListener('click',setFirstPwd);
+        $('adminLink').addEventListener('click',sAL);
+        $('btnAdminLogin').addEventListener('click',aL);
+        $('btnBackUser').addEventListener('click',bUL);
+        $('btnLogout').addEventListener('click',logout);
+        $('btnBackCover').addEventListener('click',function(){sWT('game');});
+        $('btnBackHome').addEventListener('click',bTC);
+        $('btnBackFromStairs').addEventListener('click',bTC);
+        $('tabGame').addEventListener('click',function(){sWT('game');});
+        $('tabRank').addEventListener('click',function(){sWT('rank');});
+        $('btnHint').addEventListener('click',uH);
+        $('btnShuffle').addEventListener('click',uSh);
+        $('btnBomb').addEventListener('click',uB);
+        $('btnShare').addEventListener('click',sS);
+        document.querySelectorAll('.planet-spiral').forEach(function(p){p.addEventListener('click',function(){eR(parseInt(this.dataset.room));});});
+        var lu=localStorage.getItem('lu6');if(lu){pn=lu;if(lp()){$('loginScreen').classList.add('hidden');$('coverScreen').classList.remove('hidden');$('welcomeUser').textContent=pn;if(ia2||ig2||Object.values(ra).some(function(v){return v;}))$('adminBadge').style.display='inline';utl();}}
+    });
+})();
+</script>
+</body>
+</html>
